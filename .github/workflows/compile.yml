@@ -25,6 +25,23 @@ jobs:
           Write-Output "Found: $($exe.FullName)"
           "SANNY_EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+      - name: Add CLEO Android opcodes to sa_mobile ini
+        shell: pwsh
+        run: |
+          # Строки из инструкции GTA_CLEOMod: дописать в конец SASCM.ini в data/sa_mobile
+          $ini = Get-ChildItem sb -Recurse -Filter SASCM.ini | Where-Object { $_.FullName -match 'sa_mobile' } | Select-Object -First 1
+          if (-not $ini) {
+            Get-ChildItem sb -Recurse -Filter *.ini | ForEach-Object { Write-Output $_.FullName }
+            throw "SASCM.ini in sa_mobile not found"
+          }
+          Write-Output "Ini: $($ini.FullName)"
+          $lines = @(
+            '0ACC=2,show_text_lowpriority %1d% time %2d%',
+            '0ACD=2,show_text_highpriority %1d% time %2d%'
+          )
+          Add-Content -Path $ini.FullName -Value $lines
+          Get-Content $ini.FullName -Tail 4
+
       - name: Compile scripts
         shell: pwsh
         run: |
@@ -32,7 +49,7 @@ jobs:
           $outDir = (Resolve-Path out).Path
           Get-ChildItem src -Recurse -Filter *.txt | ForEach-Object {
             $in = $_.FullName
-            $out = Join-Path $outDir ($_.BaseName + ".cs")
+            $out = Join-Path $outDir ($_.BaseName + ".csi")
             Write-Output "=== Compiling $in -> $out"
             # GUI-приложение: ждём завершения через Start-Process -Wait
             # TODO: проверить, как через CLI выбрать режим SA Mobile (edit mode)
@@ -46,14 +63,16 @@ jobs:
             Write-Output "--- $($_.FullName)"
             Get-Content $_.FullName
           }
-          $cs = Get-ChildItem out -Filter *.cs -ErrorAction SilentlyContinue
-          if (-not $cs) { throw "no .cs produced, see compile.log above" }
+          $cs = Get-ChildItem out -Filter *.csi -ErrorAction SilentlyContinue
+          if (-not $cs) { throw "no .csi produced, see compile.log above" }
 
       - name: Collect compile.log
         if: always()
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path logs | Out-Null
+          $sascm = Get-ChildItem sb -Recurse -Filter SASCM.ini | Where-Object { $_.FullName -match 'sa_mobile' } | Select-Object -First 1
+          if ($sascm) { Copy-Item $sascm.FullName (Join-Path logs 'SASCM_sa_mobile.ini') }
           Get-ChildItem -Recurse -Filter compile.log -ErrorAction SilentlyContinue | ForEach-Object {
             Copy-Item $_.FullName (Join-Path logs ("compile_" + [guid]::NewGuid().ToString().Substring(0,8) + ".log"))
           }

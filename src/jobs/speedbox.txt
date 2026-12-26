@@ -1,4 +1,18 @@
-{$CLEO .cs}
-// Работа: SpeedBox
-// Заготовка. Логика описана в docs/TZ.md, опкоды — в docs/OPCODES_TODO.md.
-// TODO: старт у маркера, сценарий, таймер, HUD, награда, провал.
+{$CLEO .csi}
+
+// SpeedBox, этап 3. Каркас работы.
+// Подтверждено примерами CLEO: name_thread, wait, if, jump_if_false, player defined, show_text_highpriority.
+// TODO: координаты склада и точки доставки (сейчас не заданы)
+// TODO: старт по касанию маркера, создание машины, блип, таймер, награда, провал по повреждению груза.
+// Опкоды для этих задач возьмём из SASCM.ini, который сохранит workflow (артефакт, папка logs/).
+
+03A4: name_thread 'SPEEDBOX'
+
+:MAIN
+wait 1000
+if
+0256: player 0 defined
+jump_if_false @MAIN
+
+// TODO: ожидание старта у склада
+jump @MAIN
