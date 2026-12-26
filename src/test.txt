@@ -1,0 +1,11 @@
+{$CLEO .cs}
+
+// Этап 1. Проверка загрузки CLEO.
+// TODO: заменить на опкод вывода текста из sa_mobile ini.
+
+thread 'TEST'
+
+:loop
+wait 1000
+// TODO: вывод "SpeedMod OK"
+jump @loop

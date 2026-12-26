@@ -1,0 +1,34 @@
+name: compile-cleo
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Sanny Builder 4
+        shell: pwsh
+        run: |
+          # TODO: вписать точный URL архива Sanny Builder 4 с sannybuilder.com
+          $url = "TODO_SANNY_BUILDER_URL"
+          Invoke-WebRequest -Uri $url -OutFile sb.zip
+          Expand-Archive sb.zip -DestinationPath sb
+
+      - name: Compile scripts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          # TODO: проверить, как через CLI выбрать режим SA Mobile (edit mode)
+          Get-ChildItem src -Recurse -Filter *.txt | ForEach-Object {
+            $out = Join-Path out ($_.BaseName + ".cs")
+            & .\sb\sanny.exe --no-splash --compile $_.FullName $out
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cleo-scripts
+          path: out/
