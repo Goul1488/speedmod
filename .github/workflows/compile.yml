@@ -13,10 +13,17 @@ jobs:
       - name: Download Sanny Builder 4
         shell: pwsh
         run: |
-          # TODO: вписать точный URL архива Sanny Builder 4 с sannybuilder.com
-          $url = "TODO_SANNY_BUILDER_URL"
+          $url = "https://github.com/sannybuilder/dev/releases/download/v4.2.0/SannyBuilder-v4.2.0.zip"
           Invoke-WebRequest -Uri $url -OutFile sb.zip
-          Expand-Archive sb.zip -DestinationPath sb
+          Expand-Archive sb.zip -DestinationPath sb -Force
+
+      - name: Find sanny.exe
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem sb -Recurse -Filter sanny.exe | Select-Object -First 1
+          if (-not $exe) { throw "sanny.exe not found in archive" }
+          Write-Output "Found: $($exe.FullName)"
+          "SANNY_EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Compile scripts
         shell: pwsh
@@ -25,7 +32,7 @@ jobs:
           # TODO: проверить, как через CLI выбрать режим SA Mobile (edit mode)
           Get-ChildItem src -Recurse -Filter *.txt | ForEach-Object {
             $out = Join-Path out ($_.BaseName + ".cs")
-            & .\sb\sanny.exe --no-splash --compile $_.FullName $out
+            & $env:SANNY_EXE --no-splash --compile $_.FullName $out
           }
 
       - uses: actions/upload-artifact@v4
