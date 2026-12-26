@@ -1,11 +1,11 @@
 {$CLEO .cs}
 
 // Этап 1. Проверка загрузки CLEO.
-// TODO: заменить на опкод вывода текста из sa_mobile ini.
+// Имя скрипта задаётся опкодом name_thread (03A4), как в примере Sanny Builder.
+// TODO: добавить вывод текста "SpeedMod OK" (опкод из sa_mobile ini).
 
-thread 'TEST'
+03A4: name_thread 'TEST'
 
 :loop
 wait 1000
-// TODO: вывод "SpeedMod OK"
 jump @loop
