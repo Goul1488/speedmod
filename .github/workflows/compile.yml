@@ -29,13 +29,37 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
-          # TODO: проверить, как через CLI выбрать режим SA Mobile (edit mode)
           Get-ChildItem src -Recurse -Filter *.txt | ForEach-Object {
-            $out = Join-Path out ($_.BaseName + ".cs")
-            & $env:SANNY_EXE --no-splash --compile $_.FullName $out
+            $in = $_.FullName
+            $out = Join-Path (Resolve-Path out) ($_.BaseName + ".cs")
+            Write-Output "=== Compiling $in -> $out"
+            # TODO: проверить, как через CLI выбрать режим SA Mobile (edit mode)
+            & $env:SANNY_EXE --no-splash --compile $in $out
+            Write-Output "exit code: $LASTEXITCODE"
+          }
+          Write-Output "=== out/ contents:"
+          Get-ChildItem out -Recurse | ForEach-Object { Write-Output $_.FullName }
+          Write-Output "=== compile.log files:"
+          Get-ChildItem -Recurse -Filter compile.log -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Output "--- $($_.FullName)"
+            Get-Content $_.FullName
+          }
+          $cs = Get-ChildItem out -Filter *.cs -ErrorAction SilentlyContinue
+          if (-not $cs) { throw "no .cs produced, see compile.log above" }
+
+      - name: Collect compile.log
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path logs | Out-Null
+          Get-ChildItem -Recurse -Filter compile.log -ErrorAction SilentlyContinue | ForEach-Object {
+            Copy-Item $_.FullName (Join-Path logs ("compile_" + [guid]::NewGuid().ToString().Substring(0,8) + ".log"))
           }
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: cleo-scripts
-          path: out/
+          path: |
+            out/
+            logs/
