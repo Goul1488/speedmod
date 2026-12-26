@@ -29,13 +29,15 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
+          $outDir = (Resolve-Path out).Path
           Get-ChildItem src -Recurse -Filter *.txt | ForEach-Object {
             $in = $_.FullName
-            $out = Join-Path (Resolve-Path out) ($_.BaseName + ".cs")
+            $out = Join-Path $outDir ($_.BaseName + ".cs")
             Write-Output "=== Compiling $in -> $out"
+            # GUI-приложение: ждём завершения через Start-Process -Wait
             # TODO: проверить, как через CLI выбрать режим SA Mobile (edit mode)
-            & $env:SANNY_EXE --no-splash --compile $in $out
-            Write-Output "exit code: $LASTEXITCODE"
+            $p = Start-Process -FilePath $env:SANNY_EXE -ArgumentList @('--no-splash', '--compile', $in, $out) -Wait -PassThru
+            Write-Output "exit code: $($p.ExitCode)"
           }
           Write-Output "=== out/ contents:"
           Get-ChildItem out -Recurse | ForEach-Object { Write-Output $_.FullName }
