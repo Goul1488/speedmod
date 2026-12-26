@@ -36,6 +36,7 @@ jobs:
           }
           Write-Output "Ini: $($ini.FullName)"
           $lines = @(
+            '',
             '0ACC=2,show_text_lowpriority %1d% time %2d%',
             '0ACD=2,show_text_highpriority %1d% time %2d%'
           )

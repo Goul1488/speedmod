@@ -1,18 +1,85 @@
 {$CLEO .csi}
 
-// SpeedBox, этап 3. Каркас работы.
-// Подтверждено примерами CLEO: name_thread, wait, if, jump_if_false, player defined, show_text_highpriority.
-// TODO: координаты склада и точки доставки (сейчас не заданы)
-// TODO: старт по касанию маркера, создание машины, блип, таймер, награда, провал по повреждению груза.
-// Опкоды для этих задач возьмём из SASCM.ini, который сохранит workflow (артефакт, папка logs/).
+// SpeedBox, v1: одна доставка. Старт у склада пешком, фургон, точка доставки, таймер, награда.
+// Опкоды взяты из SASCM_sa_mobile.ini (Sanny Builder, артефакт cleo-scripts).
+// TODO: координаты склада (100.0 100.0), точки доставки (200.0 200.0) и модель #PACKER — заглушки.
+// TODO: три посылки, удаление чекпоинта и метки, награда по целостности (нет проверенных опкодов).
 
 03A4: name_thread 'SPEEDBOX'
 
-:MAIN
-wait 1000
-if
-0256: player 0 defined
-jump_if_false @MAIN
+// 0@ состояние: 0 ждём старт, 1 активна, 2 успех, 3 провал
+// 1@ секунды, 2@ машина, 3@ чекпоинт доставки, 4@ расстояние, 6@ лимит времени (сек)
+// 7@ 8@ 9@ координаты (машина или игрок)
 
-// TODO: ожидание старта у склада
-jump @MAIN
+0006: 0@ = 0
+0006: 1@ = 0
+0006: 6@ = 360
+
+:MAIN
+0001: wait 1000 ms
+00D6: if
+0256: player 0 defined
+004D: jump_if_false @MAIN
+
+00D6: if
+0039: 0@ == 0
+004D: jump_if_false @ACTIVE
+
+// Ждём игрока пешком у склада (радиус 15 м)
+00A0: store_actor $PLAYER_ACTOR position_to 7@ 8@ 9@
+0509: 4@ = distance_between_XY 7@ 8@ and_XY 100.0 100.0
+00D6: if
+0024: 4@ > 15.0
+004D: jump_if_false @START_WORK
+0002: jump @MAIN
+
+:START_WORK
+0006: 0@ = 1
+0006: 1@ = 0
+00A5: 2@ = create_car #PACKER at 100.0 100.0 10.0
+018A: 3@ = create_checkpoint_at 200.0 200.0 10.0
+0ACD: show_text_highpriority "SpeedBox: отвези фургон к метке" time 4000
+0002: jump @MAIN
+
+:ACTIVE
+00D6: if
+0039: 0@ == 1
+004D: jump_if_false @MAIN
+
+// Таймер: одна секунда за проход цикла
+0008: 1@ += 1
+
+// Провал: время вышло
+00D6: if
+0018: 1@ > 6@
+004D: jump_if_false @CHK_WRECK
+0006: 0@ = 3
+0ACD: show_text_highpriority "SpeedBox: провал, время вышло" time 4000
+0002: jump @MAIN
+
+// Провал: машина уничтожена
+:CHK_WRECK
+00D6: if
+0119: car 2@ wrecked
+004D: jump_if_false @CHK_IN
+0006: 0@ = 3
+0ACD: show_text_highpriority "SpeedBox: провал, фургон уничтожен" time 4000
+0002: jump @MAIN
+
+// Доставка: игрок в фургоне и фургон у точки (радиус 10 м)
+:CHK_IN
+00D6: if
+00DB: actor $PLAYER_ACTOR in_car 2@
+004D: jump_if_false @MAIN
+00AA: store_car 2@ position_to 7@ 8@ 9@
+0509: 4@ = distance_between_XY 7@ 8@ and_XY 200.0 200.0
+00D6: if
+0024: 4@ > 10.0
+004D: jump_if_false @DELIVER
+0002: jump @MAIN
+
+:DELIVER
+0006: 0@ = 2
+0109: player 0 money += 500
+0ACD: show_text_highpriority "SpeedBox: доставлено, +500" time 4000
+0002: jump @MAIN
